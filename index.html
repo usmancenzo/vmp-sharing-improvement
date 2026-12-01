@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VMP Messenger — External Share & Coins Demo</title>
+  <style>
+    :root {
+      --brand: #5B43D6;
+      --gold: #E5B63A;
+      --bg: #EEEDF4;
+      --phone: #FFFFFF;
+      --surface: #F4F3F9;
+      --text: #1B1A22;
+      --muted: #6B6A78;
+      --line: #E3E2EC;
+      --chat: #EFE9DD;
+      --bubble: #DCF8C6;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --bg: #0F0E14; --phone: #17161E; --surface: #22212C;
+        --text: #F1F0F7; --muted: #9D9BB0; --line: #2D2C3A;
+        --chat: #14130F; --bubble: #134D37;
+      }
+    }
+    :root[data-theme="dark"] {
+      --bg: #0F0E14; --phone: #17161E; --surface: #22212C;
+      --text: #F1F0F7; --muted: #9D9BB0; --line: #2D2C3A;
+      --chat: #14130F; --bubble: #134D37;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: Roboto, "Segoe UI", system-ui, -apple-system, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      padding: 16px 12px 24px;
+    }
+    .phone {
+      position: relative;
+      width: 344px;
+      max-width: 100%;
+      height: 590px;
+      background: var(--phone);
+      border-radius: 28px;
+      border: 6px solid #25232F;
+      overflow: hidden;
+      box-shadow: 0 18px 45px rgba(30, 20, 80, 0.25);
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+    }
+    .top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 11px 14px;
+      border-bottom: 1px solid var(--line);
+      flex: none;
+    }
+    .brand { font-weight: 700; font-size: 18px; color: var(--brand); }
+    .sub { font-size: 13px; color: var(--muted); font-weight: 400; margin-left: 4px; }
+    .coin-pill {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+      background: rgba(229, 182, 58, 0.16);
+      border: 1px solid rgba(229, 182, 58, 0.55);
+      color: var(--text);
+      border-radius: 20px;
+      padding: 4px 10px;
+      font: inherit;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .coin-max { color: var(--muted); font-weight: 400; font-size: 11px; }
+    .screen { flex: 1; overflow-y: auto; display: none; }
+    .screen.on { display: block; }
+    .nudge {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin: 10px 12px 4px;
+      padding: 9px 12px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, rgba(91, 67, 214, 0.10), rgba(229, 182, 58, 0.14));
+      border: 1px solid rgba(91, 67, 214, 0.22);
+    }
+    .nudge b { font-size: 12px; display: block; }
+    .nudge small { font-size: 11px; color: var(--muted); }
+    .mini-btn {
+      background: var(--brand);
+      color: #FFFFFF;
+      border: 0;
+      border-radius: 8px;
+      padding: 6px 10px;
+      font: inherit;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      flex: none;
+    }
+    .post { border-bottom: 6px solid var(--surface); padding: 12px 14px; }
+    .who { display: flex; gap: 10px; align-items: center; }
+    .tile {
+      width: 36px; height: 36px; border-radius: 10px;
+      background: #DCD6F5; color: var(--brand);
+      display: grid; place-items: center; font-weight: 700; flex: none;
+    }
+    .who b { font-size: 13px; }
+    .who small { display: block; color: var(--muted); font-size: 11px; }
+    .join { color: var(--brand); font-weight: 600; font-size: 12px; margin-left: 6px; }
+    .txt { font-size: 21px; margin: 12px 0 8px; }
+    .stat {
+      display: flex; justify-content: space-between; color: var(--muted);
+      font-size: 12px; padding-bottom: 8px; border-bottom: 1px solid var(--line);
+    }
+    .acts { display: flex; justify-content: space-between; padding-top: 6px; }
+    .act {
+      background: none; border: 0; color: var(--muted); cursor: pointer;
+      display: flex; align-items: center; gap: 5px; font-size: 12px;
+      padding: 6px 9px; border-radius: 10px; font-family: inherit;
+    }
+    .act svg { width: 18px; height: 18px; }
+    .act.share { color: var(--brand); font-weight: 600; background: rgba(91, 67, 214, 0.12); }
+    .badge-pts {
+      background: rgba(229, 182, 58, 0.24);
+      color: var(--text);
+      padding: 2px 6px;
+      border-radius: 10px;
+      font-size: 10px;
+      font-weight: 700;
+    }
+    /* Settings / Rewards Tab */
+    .prof-row {
+      display: flex; align-items: center; gap: 12px; padding: 14px;
+      border-bottom: 1px solid var(--line);
+    }
+    .avatar-blk {
+      width: 44px; height: 44px; border-radius: 50%; background: #1B1A22; color: #FFFFFF;
+      display: grid; place-items: center; font-weight: 700; font-size: 17px;
+      border: 2px solid var(--line);
+    }
+    .avatar-blk.gold { border: 3px solid var(--gold); box-shadow: 0 0 10px rgba(229, 182, 58, 0.6); }
+    .prof-row b { display: block; font-size: 15px; }
+    .prof-row small { color: var(--muted); font-size: 12px; }
+    .pro-tag {
+      display: none; background: var(--gold); color: #1B1A22;
+      font-size: 10px; font-weight: 800; padding: 3px 8px; border-radius: 10px;
+    }
+    .pro-tag.on { display: inline-block; }
+    .set-row {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 12px 14px; border-bottom: 6px solid var(--surface);
+    }
+    .pts-inline { color: var(--brand); font-size: 11px; margin-left: 4px; }
+    .set-icons { display: flex; gap: 8px; }
+    .icon-btn {
+      width: 34px; height: 34px; border-radius: 10px; border: 1px solid var(--line);
+      background: var(--surface); color: var(--text); cursor: pointer;
+      display: grid; place-items: center; font-size: 15px;
+    }
+    .icon-btn.primary {
+      background: rgba(91, 67, 214, 0.12);
+      border-color: rgba(91, 67, 214, 0.30);
+      color: var(--brand);
+    }
+    .prem-card {
+      margin: 12px 14px; padding: 14px; border-radius: 16px; color: #FFFFFF;
+      background: linear-gradient(145deg, #4732B5, #281C66);
+      box-shadow: 0 8px 20px rgba(71, 50, 181, 0.28);
+    }
+    .prem-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    .prem-title { font-weight: 700; font-size: 15px; }
+    .prem-top small { opacity: 0.82; font-size: 11px; }
+    .prem-bal {
+      background: rgba(255, 255, 255, 0.15); padding: 4px 8px;
+      border-radius: 10px; font-size: 12px; font-weight: 700; white-space: nowrap;
+    }
+    .bar-wrap {
+      height: 8px; background: rgba(255, 255, 255, 0.20);
+      border-radius: 99px; overflow: hidden; margin: 12px 0 10px;
+    }
+    .bar-fill { height: 100%; background: var(--gold); border-radius: 99px; transition: width 0.35s ease; }
+    .rules { display: flex; flex-direction: column; gap: 4px; font-size: 11px; opacity: 0.92; margin-bottom: 12px; }
+    .gold-btn {
+      width: 100%; border: 0; border-radius: 11px; padding: 10px;
+      background: var(--gold); color: #1B1A22; font: inherit;
+      font-size: 13px; font-weight: 700; cursor: pointer;
+    }
+    .gold-btn.ready { box-shadow: 0 0 0 3px rgba(229, 182, 58, 0.38); }
+    .set-note { margin: 8px 16px; font-size: 11px; color: var(--muted); line-height: 1.4; }
+    /* Bottom Nav */
+    .bnav {
+      display: grid; grid-template-columns: 1fr 1fr; flex: none;
+      border-top: 1px solid var(--line); background: var(--phone);
+    }
+    .nav-btn {
+      background: none; border: 0; padding: 9px; cursor: pointer;
+      color: var(--muted); font: inherit; font-size: 12px;
+      display: flex; align-items: center; justify-content: center; gap: 6px;
+    }
+    .nav-btn.on { color: var(--brand); font-weight: 700; }
+    /* Overlays */
+    .scrim {
+      position: absolute; inset: 0; z-index: 10;
+      background: rgba(10, 8, 25, 0.52); backdrop-filter: blur(2px);
+      opacity: 0; pointer-events: none; transition: opacity 0.2s;
+    }
+    .scrim.on { opacity: 1; pointer-events: auto; }
+    .sheet {
+      position: absolute; left: 0; right: 0; bottom: 0; z-index: 20;
+      background: var(--phone); border-radius: 22px 22px 0 0;
+      padding: 10px 14px 16px; transform: translateY(105%); transition: transform 0.25s ease;
+    }
+    .sheet.on { transform: translateY(0); }
+    .grab { width: 40px; height: 4px; border-radius: 2px; background: var(--line); margin: 0 auto 10px; }
+    .reward-strip {
+      font-size: 11px; text-align: center; padding: 6px 10px; margin-bottom: 10px;
+      background: rgba(229, 182, 58, 0.16); border-radius: 10px; color: var(--text);
+    }
+    .card {
+      display: flex; gap: 10px; background: var(--surface);
+      border-radius: 14px; padding: 9px; align-items: center;
+    }
+    .thumb {
+      width: 54px; height: 54px; border-radius: 10px;
+      background: linear-gradient(135deg, #5B43D6, #9B7BFF); color: #FFFFFF;
+      display: grid; place-items: center; font-weight: 700; font-size: 11px;
+      text-align: center; flex: none; padding: 4px;
+    }
+    .card b { font-size: 13px; }
+    .card small { display: block; color: var(--muted); font-size: 11px; margin-top: 2px; }
+    .cap {
+      width: 100%; margin: 9px 0 11px; border: 1px solid var(--line);
+      background: transparent; color: var(--text); border-radius: 10px;
+      padding: 8px 11px; font: inherit; font-size: 13px;
+    }
+    .cap:focus { outline: 2px solid var(--brand); border-color: transparent; }
+    .apps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px 6px; }
+    .app {
+      background: none; border: 0; cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; gap: 4px;
+      font-size: 11px; color: var(--text); font-family: inherit; border-radius: 10px; padding: 4px;
+    }
+    .app:hover, .ct:hover { background: var(--surface); }
+    .ic {
+      width: 42px; height: 42px; border-radius: 50%;
+      display: grid; place-items: center; color: #FFFFFF; font-weight: 700; font-size: 13px;
+    }
+    .wa { background: #25D366; } .tg { background: #2AABEE; }
+    .ms { background: #7A5CFA; } .fb { background: #1877F2; }
+    .cp, .mr { background: var(--surface); color: var(--text); border: 1px solid var(--line); }
+    .sys h4 { margin: 2px 0 12px; font-size: 14px; }
+    .sys-sub { color: var(--muted); font-weight: 400; font-size: 12px; }
+    .cts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px; }
+    .ct {
+      background: none; border: 0; cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; gap: 5px;
+      font-size: 12px; color: var(--text); font-family: inherit; position: relative; padding: 4px; border-radius: 10px;
+    }
+    .av { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; color: #FFFFFF; font-weight: 700; }
+    .bd { position: absolute; right: 8px; top: 32px; width: 15px; height: 15px; border-radius: 50%; border: 2px solid var(--phone); }
+    /* Chat Preview */
+    .chat { position: absolute; inset: 0; z-index: 30; background: var(--chat); display: none; flex-direction: column; }
+    .chat.on { display: flex; }
+    .chead {
+      background: #128C7E; color: #FFFFFF; padding: 12px 14px;
+      font-weight: 600; display: flex; gap: 10px; align-items: center;
+    }
+    .chat-tag { margin-left: auto; font-size: 10px; background: rgba(255, 255, 255, 0.2); padding: 3px 8px; border-radius: 10px; }
+    .cbody { flex: 1; padding: 14px 12px; display: flex; flex-direction: column; justify-content: flex-end; gap: 8px; }
+    .bub {
+      align-self: flex-end; background: var(--bubble);
+      border-radius: 12px 12px 2px 12px; max-width: 88%; padding: 6px;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15);
+    }
+    .bub .pv { background: rgba(0, 0, 0, 0.08); border-radius: 8px; overflow: hidden; }
+    .bub .pv .thumb { width: 100%; height: 74px; border-radius: 0; font-size: 17px; padding: 8px; }
+    .bub .pv > div:last-child { padding: 7px 10px; font-size: 12px; }
+    .bub .pv small { color: var(--muted); display: block; font-size: 11px; margin: 2px 0; }
+    .bub p { margin: 6px 6px 2px; font-size: 13px; }
+    .bub .tm { font-size: 10px; color: var(--muted); text-align: right; margin: 2px 6px; }
+    .sim-btn {
+      width: 100%; background: var(--gold); color: #1B1A22; border: 0;
+      border-radius: 11px; padding: 10px; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .btn {
+      width: 100%; background: var(--brand); color: #FFFFFF; border: 0;
+      border-radius: 11px; padding: 10px; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    /* Platinum Modal */
+    .pro-modal {
+      position: absolute; inset: 0; z-index: 35; background: rgba(10, 9, 15, 0.86);
+      display: none; place-items: center; padding: 18px;
+    }
+    .pro-modal.on { display: grid; }
+    .pro-box {
+      background: #14131B; color: #FFFFFF; border: 1.5px solid var(--gold);
+      border-radius: 20px; padding: 20px 16px; text-align: center; width: 100%;
+    }
+    .diamond { font-size: 34px; margin-bottom: 6px; }
+    .pro-box h3 { margin: 4px 0 6px; font-size: 17px; color: var(--gold); }
+    .pro-box p { margin: 0 0 12px; font-size: 12px; color: #C7C5D6; }
+    .perks {
+      text-align: left; font-size: 12px; display: flex; flex-direction: column; gap: 8px;
+      margin-bottom: 16px; background: #1E1C28; padding: 10px; border-radius: 12px;
+    }
+    /* Toast & Footer */
+    .toast {
+      position: absolute; left: 50%; bottom: 64px; z-index: 40;
+      transform: translateX(-50%); background: #25232F; color: #FFFFFF;
+      padding: 8px 14px; border-radius: 20px; font-size: 12px;
+      opacity: 0; transition: opacity 0.2s; pointer-events: none; white-space: nowrap;
+    }
+    .toast.on { opacity: 1; }
+    .ctrl { display: flex; gap: 8px; justify-content: center; }
+    .ctrl button {
+      background: var(--surface); color: var(--text); border: 1px solid var(--line);
+      border-radius: 20px; padding: 6px 14px; font: inherit; font-size: 12px; cursor: pointer;
+    }
+    .step { font-size: 13px; color: var(--muted); text-align: center; max-width: 344px; min-height: 36px; }
+    .step b { color: var(--brand); }
+  </style>
+</head>
+<body>
+  <div class="phone" id="phone">
+    <div class="top">
+      <div class="brand">VMP <span class="sub" id="topSub">Feed</span></div>
+      <button class="coin-pill" id="coinPill" title="View VMP Coins & Rewards">
+        <span>🪙</span>
+        <span id="coinCount">895</span><span class="coin-max">/1000</span>
+      </button>
+    </div>
+
+    <div class="screen on" id="tabFeed">
+      <div class="nudge" id="feedNudge">
+        <div>
+          <b>Earn 7 days of VMP Platinum</b>
+          <small id="nudgeText">105 more coins · Share posts (+5) or invite (+100)</small>
+        </div>
+        <button class="mini-btn" id="openRewardsBtn">View</button>
+      </div>
+
+      <div class="post">
+        <div class="who">
+          <div class="tile">O</div>
+          <div><b>Old women in American</b><span class="join">Join</span><small>Charlotte · 20 hours ago</small></div>
+        </div>
+        <div class="txt">How are you all?</div>
+        <div class="stat"><span>♥ 4</span><span>341 views</span></div>
+        <div class="acts">
+          <button class="act" aria-label="Like">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-4.5-9.5-9A5.5 5.5 0 0 1 12 6a5.5 5.5 0 0 1 9.5 6c-2.5 4.5-9.5 9-9.5 9z"/></svg>4
+          </button>
+          <button class="act" aria-label="Comment">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 0 1-11.8 7L3 21l2-5.5A8 8 0 1 1 21 12z"/></svg>2
+          </button>
+          <button class="act share" id="sharePostBtn" aria-label="Share">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.6" y1="13.5" x2="15.4" y2="17.5"/><line x1="15.4" y1="6.5" x2="8.6" y2="10.5"/></svg>
+            Share <span class="badge-pts">+5 🪙</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="post">
+        <div class="who">
+          <div class="tile">M</div>
+          <div><b>Meet your match</b><span class="join">Join</span><small>Charlotte · 20 hours ago</small></div>
+        </div>
+        <div class="txt" style="font-size:18px">Anyone up for a chat?</div>
+      </div>
+    </div>
+
+    <div class="screen" id="tabSettings">
+      <div class="prof-row">
+        <div class="avatar-blk" id="profAvatar">S</div>
+        <div style="flex:1">
+          <b id="profName">Suman</b>
+          <small id="profStatus">1 friend · 1 follower</small>
+        </div>
+        <span class="pro-tag" id="proTag">PLATINUM</span>
+      </div>
+
+      <div class="set-row">
+        <div>
+          <small style="color:var(--muted)">Your VMP invite link</small>
+          <div style="font-size:13px;font-weight:600">vmp.me/suman <span class="pts-inline">+100 🪙/friend</span></div>
+        </div>
+        <div class="set-icons">
+          <button class="icon-btn" id="copyInviteBtn" title="Copy invite">⧉</button>
+          <button class="icon-btn primary" id="shareInviteBtn" title="Share invite">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.6" y1="13.5" x2="15.4" y2="17.5"/><line x1="15.4" y1="6.5" x2="8.6" y2="10.5"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="prem-card">
+        <div class="prem-top">
+          <div>
+            <div class="prem-title">VMP Platinum via Coins</div>
+            <small>Get seen first · Reach more people</small>
+          </div>
+          <div class="prem-bal"><span id="cardCoins">895</span>/1000 🪙</div>
+        </div>
+        <div class="bar-wrap"><div class="bar-fill" id="barFill" style="width:89.5%"></div></div>
+        <div class="rules">
+          <span>External post share: <b>+5 🪙</b> (<span id="capTxt">0/3</span> today)</span>
+          <span>External friend joins: <b>+100 🪙</b> (verified signup)</span>
+        </div>
+        <button class="gold-btn" id="premCta">Invite a Friend (+100 🪙)</button>
+      </div>
+
+      <div class="set-note">Anti-abuse rule: daily cap on post-share coins prevents farming; referral coins unlock only after a new external signup.</div>
+    </div>
+
+    <div class="bnav">
+      <button class="nav-btn on" id="navFeed">🏠 <span>Feed</span></button>
+      <button class="nav-btn" id="navSettings">⚙️ <span>Rewards</span></button>
+    </div>
+
+    <div class="scrim" id="scrim"></div>
+
+    <div class="sheet" id="sheet" role="dialog" aria-label="Share externally">
+      <div class="grab"></div>
+      <div class="reward-strip" id="rewardStrip">🪙 Earn <b>+5 coins</b> on share · <b>+100</b> if friend joins</div>
+      <div class="card">
+        <div class="thumb" id="cardThumb">VMP<br>post</div>
+        <div>
+          <b id="cardTitle">“How are you all?”</b>
+          <small id="cardMeta">Charlotte · Old women in American</small>
+          <small>web.vmpmessenger.com?ref=suman</small>
+        </div>
+      </div>
+      <input class="cap" id="cap" value="Check this out on VMP" aria-label="Caption">
+      <div class="apps">
+        <button class="app" data-app="WhatsApp"><span class="ic wa">WA</span>WhatsApp</button>
+        <button class="app" data-app="Telegram"><span class="ic tg">TG</span>Telegram</button>
+        <button class="app" data-app="Messenger"><span class="ic ms">Ms</span>Messenger</button>
+        <button class="app" data-app="Facebook"><span class="ic fb">f</span>Facebook</button>
+        <button class="app" id="copyLinkBtn"><span class="ic cp">⧉</span>Copy link</button>
+        <button class="app" data-app="More"><span class="ic mr">⋯</span>More</button>
+      </div>
+    </div>
+
+    <div class="sheet sys" id="sys" role="dialog" aria-label="System share sheet">
+      <div class="grab"></div>
+      <h4>Share with people <span class="sys-sub">· Android Direct Share</span></h4>
+      <div class="cts">
+        <button class="ct" data-who="Alex"><span class="av" style="background:#E5484D">A</span><span class="bd wa"></span>Alex</button>
+        <button class="ct" data-who="Maya"><span class="av" style="background:#F5A524">M</span><span class="bd wa"></span>Maya</button>
+        <button class="ct" data-who="Sam"><span class="av" style="background:#2AABEE">S</span><span class="bd tg"></span>Sam</button>
+        <button class="ct" data-who="Nila"><span class="av" style="background:#12A150">N</span><span class="bd wa"></span>Nila</button>
+      </div>
+      <small style="color:var(--muted)">System-ranked contacts via Android Sharesheet. No contacts spying inside VMP.</small>
+    </div>
+
+    <div class="chat" id="chat">
+      <div class="chead">
+        <span id="backBtn" style="cursor:pointer" role="button" tabindex="0">←</span>
+        <span id="chatName">Alex</span>
+        <span class="chat-tag">WhatsApp Preview</span>
+      </div>
+      <div class="cbody">
+        <div class="bub">
+          <div class="pv">
+            <div class="thumb" id="pvThumb">How are you all?</div>
+            <div>
+              <b id="pvTitle">Charlotte on VMP</b>
+              <small>web.vmpmessenger.com?ref=suman</small>
+              <span id="pvDesc">See the post and join the conversation.</span>
+            </div>
+          </div>
+          <p id="chatCap">Check this out on VMP</p>
+          <div class="tm">7:08 PM ✓✓</div>
+        </div>
+        <button class="sim-btn" id="simJoinBtn">✨ Simulate Alex installs & joins VMP (+100 🪙)</button>
+        <button class="btn" id="doneBtn">Done · back to VMP</button>
+      </div>
+    </div>
+
+    <div class="pro-modal" id="proModal">
+      <div class="pro-box">
+        <div class="diamond">💎</div>
+        <h3>7 Days VMP Platinum Unlocked!</h3>
+        <p>Redeemed with 1,000 VMP Coins — no card required.</p>
+        <div class="perks">
+          <div>📈 <b>Get seen first</b> in Discover & People You May Know</div>
+          <div>📣 <b>Reach more people</b> with higher feed visibility</div>
+        </div>
+        <button class="gold-btn" id="closeProBtn">Start Using Platinum</button>
+      </div>
+    </div>
+
+    <div class="toast" id="toast">Link copied</div>
+  </div>
+
+  <div class="step" id="step"><b>Step 1.</b> Tap Share (+5 🪙) on the post — or check Rewards at the bottom.</div>
+  <div class="ctrl">
+    <button id="reset">Restart</button>
+    <button id="theme">Light / dark</button>
+  </div>
+
+  <script>
+    const $ = id => document.getElementById(id);
+    const step = (n, t) => { $('step').innerHTML = '<b>Step ' + n + '.</b> ' + t; };
+
+    let coins = 895;
+    let dailyShares = 0;
+    const MAX_SHARES = 3;
+    let platinum = false;
+    let mode = 'post';
+    let currentWho = 'Alex';
+    let joinClaimedThisShare = false;
+    let tt;
+
+    function toast(m) {
+      $('toast').textContent = m;
+      $('toast').classList.add('on');
+      clearTimeout(tt);
+      tt = setTimeout(() => $('toast').classList.remove('on'), 2000);
+    }
+
+    function renderCoins() {
+      $('coinCount').textContent = coins;
+      $('cardCoins').textContent = coins;
+      $('capTxt').textContent = dailyShares + '/' + MAX_SHARES;
+      const pct = Math.min(100, (coins / 1000) * 100);
+      $('barFill').style.width = pct + '%';
+
+      const left = Math.max(0, 1000 - coins);
+      if (platinum) {
+        $('nudgeText').textContent = 'VMP Platinum active (7 days free via coins!)';
+        $('premCta').textContent = 'Platinum Active · Invite More (+100 🪙)';
+        $('premCta').classList.remove('ready');
+        $('proTag').classList.add('on');
+        $('profAvatar').classList.add('gold');
+      } else if (coins >= 1000) {
+        $('nudgeText').textContent = '1,000 coins reached! Tap View to unlock Platinum.';
+        $('premCta').textContent = '💎 Claim 7 Days VMP Platinum (1,000 🪙)';
+        $('premCta').classList.add('ready');
+      } else {
+        $('nudgeText').textContent = left + ' more coins · Share posts (+5) or invite (+100)';
+        $('premCta').textContent = 'Invite a Friend (+100 🪙)';
+        $('premCta').classList.remove('ready');
+        $('proTag').classList.remove('on');
+        $('profAvatar').classList.remove('gold');
+      }
+    }
+
+    function switchTab(tab) {
+      const isFeed = tab === 'feed';
+      $('tabFeed').classList.toggle('on', isFeed);
+      $('tabSettings').classList.toggle('on', !isFeed);
+      $('navFeed').classList.toggle('on', isFeed);
+      $('navSettings').classList.toggle('on', !isFeed);
+      $('topSub').textContent = isFeed ? 'Feed' : 'Rewards';
+    }
+
+    function closeOverlays() {
+      ['scrim', 'sheet', 'sys', 'chat', 'proModal'].forEach(i => $(i).classList.remove('on'));
+    }
+
+    function openShareSheet(shareMode) {
+      mode = shareMode;
+      if (mode === 'post') {
+        $('cardThumb').innerHTML = 'VMP<br>post';
+        $('cardTitle').textContent = '“How are you all?”';
+        $('cardMeta').textContent = 'Charlotte · Old women in American';
+        $('cap').value = 'Check this out on VMP';
+        $('rewardStrip').innerHTML = '🪙 Earn <b>+5 coins</b> on share (' + dailyShares + '/' + MAX_SHARES + ' today) · <b>+100</b> if friend joins';
+      } else {
+        $('cardThumb').innerHTML = 'Join<br>Suman';
+        $('cardTitle').textContent = 'Join me on VMP Messenger';
+        $('cardMeta').textContent = 'Personal invite · No app needed to preview';
+        $('cap').value = 'Add me on VMP Messenger so we can chat!';
+        $('rewardStrip').innerHTML = '🪙 Earn <b>+100 coins</b> when your friend installs & signs up';
+      }
+      $('scrim').classList.add('on');
+      $('sheet').classList.add('on');
+      step(2, 'Rich preview card + editable caption + clear coin reward. Only external Android targets.');
+    }
+
+    $('navFeed').onclick = () => switchTab('feed');
+    $('navSettings').onclick = () => { switchTab('settings'); step(2, 'VMP Rewards sits right next to VMP Premium and your invite link.'); };
+    $('coinPill').onclick = () => { switchTab('settings'); step(2, 'Track coin progress toward a free 7-day VMP Platinum pass.'); };
+    $('openRewardsBtn').onclick = () => switchTab('settings');
+
+    $('sharePostBtn').onclick = () => openShareSheet('post');
+    $('shareInviteBtn').onclick = () => openShareSheet('invite');
+
+    $('premCta').onclick = () => {
+      if (!platinum && coins >= 1000) {
+        coins -= 1000;
+        platinum = true;
+        renderCoins();
+        $('proModal').classList.add('on');
+        step(5, '1,000 coins redeemed for 7 days of VMP Platinum — driving repeat external sharing!');
+      } else {
+        openShareSheet('invite');
+      }
+    };
+
+    $('closeProBtn').onclick = () => {
+      $('proModal').classList.remove('on');
+      toast('💎 7-Day VMP Platinum activated!');
+    };
+
+    $('copyLinkBtn').onclick = () => toast('Referral link copied (?ref=suman)');
+    $('copyInviteBtn').onclick = () => toast('Invite link copied (vmp.me/suman)');
+    $('scrim').onclick = () => { closeOverlays(); step(1, 'Tap Share (+5 🪙) on the post — or check Rewards.'); };
+
+    document.querySelectorAll('.app[data-app]').forEach(b => b.onclick = () => {
+      $('sheet').classList.remove('on');
+      $('sys').classList.add('on');
+      step(3, b.dataset.app === 'More'
+        ? 'Android Chooser opens with system-ranked Direct Share contacts.'
+        : 'In Android, ' + b.dataset.app + ' launches directly. Shown here via Direct Share contacts.');
+    });
+
+    document.querySelectorAll('.ct').forEach(b => b.onclick = () => {
+      currentWho = b.dataset.who;
+      joinClaimedThisShare = false;
+      $('chatName').textContent = currentWho;
+      $('chatCap').textContent = $('cap').value || 'Check this out on VMP';
+      $('pvThumb').textContent = mode === 'post' ? 'How are you all?' : 'Join Suman on VMP';
+      $('pvTitle').textContent = mode === 'post' ? 'Charlotte on VMP' : 'Suman invited you to VMP';
+      $('pvDesc').textContent = mode === 'post'
+        ? 'See the post and join the conversation.'
+        : 'Tap to chat with Suman and unlock your own VMP number.';
+      $('simJoinBtn').textContent = '✨ Simulate ' + currentWho + ' installs & joins VMP (+100 🪙)';
+      $('simJoinBtn').disabled = false;
+
+      if (mode === 'post') {
+        if (dailyShares < MAX_SHARES) {
+          dailyShares++;
+          coins += 5;
+          toast('+5 🪙 earned for external share!');
+        } else {
+          toast('Shared! Daily post-share cap (3/3) reached');
+        }
+        renderCoins();
+      }
+
+      $('scrim').classList.remove('on');
+      $('sys').classList.remove('on');
+      $('chat').classList.add('on');
+      step(4, 'Recipient sees a rich preview card. Tap the gold button to simulate them joining via ?ref=suman.');
+    });
+
+    $('simJoinBtn').onclick = () => {
+      if (joinClaimedThisShare) {
+        closeOverlays();
+        switchTab('settings');
+        return;
+      }
+      joinClaimedThisShare = true;
+      coins += 100;
+      renderCoins();
+      toast('+100 🪙 ' + currentWho + ' joined VMP via your link!');
+      if (!platinum && coins >= 1000) {
+        $('simJoinBtn').textContent = '🎉 1,000 Coins Ready! Go Claim Platinum →';
+        step(5, 'You hit 1,000 coins! Tap the gold button to go to Rewards and claim 7 Days of VMP Platinum.');
+      } else {
+        $('simJoinBtn').textContent = '✓ +100 🪙 Credited — View Rewards →';
+      }
+    };
+
+    function goBack() {
+      closeOverlays();
+      if (!platinum && coins >= 1000) {
+        switchTab('settings');
+        step(5, 'Tap the gold button to claim 7 Days of VMP Platinum!');
+      }
+    }
+
+    $('doneBtn').onclick = goBack;
+    $('backBtn').onclick = goBack;
+
+    $('reset').onclick = () => {
+      coins = 895; dailyShares = 0; platinum = false;
+      closeOverlays(); switchTab('feed'); renderCoins();
+      step(1, 'Tap Share (+5 🪙) on the post — or check Rewards at the bottom.');
+    };
+
+    $('theme').onclick = () => {
+      const r = document.documentElement;
+      const dark = getComputedStyle(r).getPropertyValue('--bg').trim().toLowerCase() === '#0f0e14';
+      r.dataset.theme = dark ? 'light' : 'dark';
+    };
+
+    renderCoins();
+  </script>
+</body>
+</html>
